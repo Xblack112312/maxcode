@@ -2,14 +2,20 @@ import { createCliRenderer, TextAttributes } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import Header from "./components/header";
 import StatusBar from "./components/status-bar";
+import { ToastProvider } from "./providers/toast";
 import { InputBar } from "./components/input-bar";
+import { KeyboardLayerProvider } from "./providers/keyboard-layer";
+import { DialogProvider } from "./providers/dialog";
+import { ThemeProvider, useTheme } from "./providers/theme";
 
-function App() {
+function ThemedRoot() {
+  const { colors } = useTheme();
+
   return (
     <box
       alignItems="center"
       justifyContent="center"
-      backgroundColor={"#0D0D12"}
+      backgroundColor={colors.background}
       gap={2}
       width={"100%"}
       height={"100%"}
@@ -23,8 +29,22 @@ function App() {
   );
 }
 
+function App() {
+  return (
+      <ThemeProvider>
+    <KeyboardLayerProvider>
+        <DialogProvider>
+          <ToastProvider>
+            <ThemedRoot />
+          </ToastProvider>
+        </DialogProvider>
+    </KeyboardLayerProvider>
+      </ThemeProvider>
+  );
+}
+
 const renderer = await createCliRenderer({
   targetFps: 60,
-  exitOnCtrlC: true,
+  exitOnCtrlC: false,
 });
 createRoot(renderer).render(<App />);

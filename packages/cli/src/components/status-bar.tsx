@@ -1,10 +1,13 @@
 import { TextAttributes } from "@opentui/core";
+import { useTheme } from "../providers/theme";
 
 const StatusBar = () => {
+  const { colors } = useTheme();
+
   return (
     <box flexDirection="row" gap={1}>
-        <text fg="cyan">Build</text>
-        <text attributes={TextAttributes.DIM}>
+        <text fg={colors.primary}>Build</text>
+        <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
             &#8250;
         </text>
         <text>
