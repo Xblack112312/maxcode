@@ -4,5 +4,8 @@
     "workspaces": ["packages/*"],
     "scripts": {
         "dev:cli": "bun run --watch packages/cli/src/index.tsx"
+    },
+    "dependencies": {
+        "react-router": "^8.1.0"
     }
 }
