@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { RootLayout } from "./layouts/root-layout";
 import { Home } from "./screens/home";
 import { NewSession } from "./screens/new-screen";
-import { Sessiom } from "./screens/Session";
+import { Session } from "./screens/Session";
 
 const router = createMemoryRouter([
   {
@@ -14,7 +14,7 @@ const router = createMemoryRouter([
     children: [
       { index: true, element: <Home /> },
       { path: "sessions/new", element: <NewSession /> },
-      { path: "sessions/:id", element: <Sessiom />  },
+      { path: "sessions/:id", element: <Session />  },
     ]
   }
 ]);

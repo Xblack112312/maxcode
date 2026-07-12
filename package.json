@@ -3,9 +3,17 @@
     "version": "1.0.0",
     "workspaces": ["packages/*"],
     "scripts": {
-        "dev:cli": "bun run --watch packages/cli/src/index.tsx"
+        "dev:cli": "bun run --watch packages/cli/src/index.tsx",
+        "dev:server": "bun run --hot packages/server/src/index.ts"
     },
     "dependencies": {
-        "react-router": "^8.1.0"
+        "@hono/zod-validator": "^0.8.0",
+        "hono": "^4.12.28",
+        "react-router": "^8.1.0",
+        "zod": "^4.4.3"
+    },
+    "devDependencies": {
+        "bun-types": "^1.3.14",
+        "prisma": "^7.8.0"
     }
 }
