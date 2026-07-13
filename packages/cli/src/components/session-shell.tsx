@@ -7,8 +7,8 @@ import { usePromptConfig } from "../providers/prompt-config";
 type Props = {
   children?: ReactNode;
   onSubmit: (text: string) => void;
-  inputDisabled?: boolean;
   loading?: boolean;
+  inputDisabled?: boolean;
   interruptible?: boolean;
 };
 
