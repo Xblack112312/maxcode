@@ -40,8 +40,7 @@ const createSessionSchema = z.object({
     mode: z.enum(Mode),
     model: z
       .string()
-      .refine((id) => !!findSupportedChatModel(id), "Unspported model")
-      .optional(),
+      .refine((id) => !!findSupportedChatModel(id), "Unsupported model"),
   }),
 });
 

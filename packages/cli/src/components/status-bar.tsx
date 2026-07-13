@@ -1,20 +1,24 @@
 import { TextAttributes } from "@opentui/core";
 import { useTheme } from "../providers/theme";
+import { usePromptConfig } from "../providers/prompt-config";
+import { Mode } from "@maxcode/database";
 
 const StatusBar = () => {
   const { colors } = useTheme();
+  const { model, mode } = usePromptConfig();
 
   return (
     <box flexDirection="row" gap={1}>
-        <text fg={colors.primary}>Build</text>
-        <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
-            &#8250;
-        </text>
-        <text>
-            opus-4-6
-        </text>
+      <text fg={mode === Mode.PLAN ? colors.planMode : colors.primary}>
+        {mode === Mode.PLAN ? "Plan" : "Build"}
+      </text>
+      
+      <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+        &#8250;
+      </text>
+      <text>{model}</text>
     </box>
-  )
-}
+  );
+};
 
-export default StatusBar
+export default StatusBar;
