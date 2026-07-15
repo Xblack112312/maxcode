@@ -2,9 +2,10 @@ import { Hono } from "hono";
 // import { HTTPException } from "hono/http-exception";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import * as Sentry from "@sentry/hono/bun"; 
+import * as Sentry from "@sentry/hono/bun";
 import { db, Role, Mode, Message, MessageStatus } from "@maxcode/database";
 import { findSupportedChatModel } from "@maxcode/shared";
+import type { AuthenticatedEnv } from "../middleware/require-auth";
 
 type MockMessage = {
   id: string;
@@ -51,17 +52,19 @@ const createSessionValidator = zValidator(
     if (!result?.success) {
       Sentry.logger.warn("Session Creation validation failed", {
         path: c.req.path,
-        issues: result.error.issues.length
-      })
+        issues: result.error.issues.length,
+      });
       return c.json({ error: "Invalid request body" }, 400);
     }
   },
 );
 
-const app = new Hono()
+const app = new Hono<AuthenticatedEnv>()
   .get("/", async (c) => {
+    const userId = c.get("userId");
+
     const sessions = await db.session.findMany({
-      where: { userId: "yo" },
+      where: { userId },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -80,9 +83,10 @@ const app = new Hono()
     // });
 
     const id = c.req.param("id");
+    const userId = c.get("userId");
 
     const session = await db.session.findUnique({
-      where: { id },
+      where: { id, userId },
       include: {
         messages: { orderBy: { createdAt: "desc" } },
       },
@@ -91,7 +95,7 @@ const app = new Hono()
     if (!session) {
       Sentry.logger.warn("Session not found", {
         sessionId: id,
-      })
+      });
       return c.json({ error: "Session not found" }, 404);
     }
 
@@ -105,11 +109,12 @@ const app = new Hono()
     // });
 
     const { initalMessage, ...data } = c.req.valid("json");
+    const userId = c.get("userId");
 
     const session = await db.session.create({
       data: {
         ...data,
-        userId: "mock-user",
+        userId: userId,
         ...(initalMessage && {
           messages: {
             create: {

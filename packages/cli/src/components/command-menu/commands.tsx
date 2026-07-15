@@ -1,11 +1,14 @@
 import { SUPPORTED_CHAT_MODELS } from "@maxcode/shared";
 import {
-  SessionDialogContent,
   ThemeDialogContent,
   AgentsDialogContent,
   ModelsDialogContent,
+  SessionsDialogContent,
 } from "../dialogs";
 import type { Command } from "./type";
+
+import { performLogin } from "../../lib/oauth";
+import { clearAuth } from "../../lib/auth";
 
 export const COMMANDS: Command[] = [
   {
@@ -59,7 +62,7 @@ export const COMMANDS: Command[] = [
     action(ctx) {
       ctx.dialog.open({
         title: "Sessions",
-        children: <SessionDialogContent />,
+        children: <SessionsDialogContent />,
       });
     },
   },
@@ -78,11 +81,27 @@ export const COMMANDS: Command[] = [
     name: "login",
     description: "Sign in with your browser",
     value: "/login",
+    async action(ctx) {
+      ctx.toast.show({ message: "Opening browser to sign in..." });
+
+      try {
+        await performLogin();
+        ctx.toast.show({ variant: "success", message: "You're In, Signed" });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Sign in failed or timed out";
+
+        ctx.toast.show({ variant: "error", message });
+      }
+    },
   },
   {
     name: "logout",
     description: "Sign out of your account",
     value: "/logout",
+    action(ctx) {
+      clearAuth();
+      ctx.toast.show({ variant: "success", message: "Signed Out." });
+    },
   },
   {
     name: "upgrade",

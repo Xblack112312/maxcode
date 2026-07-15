@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TextAttributes } from "@opentui/core";
 import { format } from "date-fns";
 import { useNavigate } from "react-router";
@@ -9,14 +9,11 @@ import { getErrorMessage } from "../../lib/http-errors";
 import { DialogSearchList } from "../dialog-search-list";
 import type { InferResponseType } from "hono/client";
 
-type Session = InferResponseType<
-  (typeof apiClient.sessions)["$get"],
-  200
->[number];
+type Session = InferResponseType<(typeof apiClient.sessions)["$get"], 200>[number];
 
-export const SessionDialogContent = () => {
+export const SessionsDialogContent = () => {
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { close } = useDialog();
   const navigate = useNavigate();
   const { show } = useToasT();
@@ -27,11 +24,11 @@ export const SessionDialogContent = () => {
     const fetchSessions = async () => {
       try {
         const res = await apiClient.sessions.$get();
-        if (!res?.ok) {
+        if (!res.ok) {
           throw new Error(await getErrorMessage(res));
         }
 
-        const data = await res?.json();
+        const data = await res.json();
 
         if (!ignore) {
           setSessions(data);
@@ -41,10 +38,7 @@ export const SessionDialogContent = () => {
         if (!ignore) {
           show({
             variant: "error",
-            message:
-              error instanceof Error
-                ? error.message
-                : "Failed to fetch sessions",
+            message: error instanceof Error ? error.message : "Failed to fetch sessions",
           });
           close();
         }
@@ -69,7 +63,7 @@ export const SessionDialogContent = () => {
   if (loading) {
     return (
       <box flexDirection="column">
-        <text attributes={TextAttributes.DIM}>Loading session...</text>
+        <text attributes={TextAttributes.DIM}>Loading sessions...</text>
       </box>
     );
   }
@@ -78,23 +72,25 @@ export const SessionDialogContent = () => {
     <DialogSearchList
       items={sessions}
       onSelect={handleSelect}
-      filterFn={(s, query) =>
-        s.title.toLowerCase().includes(query.toLowerCase())
-      }
+      filterFn={(s, query) => s.title.toLowerCase().includes(query.toLowerCase())}
       renderItem={(session, isSelected) => (
         <>
           <text selectable={false} fg={isSelected ? "black" : "white"}>
             {session.title}
           </text>
           <box flexGrow={1} />
-          <text selectable={false} fg={isSelected ? "black" : undefined} attributes={TextAttributes.DIM}>
-            {format(new Date(session.createdAt), "hm:mm a")}
+          <text
+            selectable={false}
+            fg={isSelected ? "black" : undefined}
+            attributes={TextAttributes.DIM}
+          >
+            {format(new Date(session.createdAt), "hh:mm a")}
           </text>
         </>
       )}
       getKey={(s) => s.id}
       placeholder="Search sessions"
-      emptyText="No Matching Sessions"
-    ></DialogSearchList>
+      emptyText="No matching sessions"
+    />
   );
 };

@@ -5,17 +5,24 @@ import {
   type SupportedChatModelId,
   type SupportedProvider,
 } from "@maxcode/shared";
-import type { LanguageModel } from "ai";
+import type { LanguageModel, LanguageModelCallOptions } from "ai";
 
 type MistralModelId = Extract<
   SupportedChatModel,
   { provider: "mistral" }
 >["id"];
 
+type ReasoningEffort = NonNullable<LanguageModelCallOptions["reasoning"]>;
+
 export type ResolvedModel = {
   model: LanguageModel;
   provider: SupportedProvider;
   modelId: SupportedChatModelId;
+  reasoning?: ReasoningEffort;
+};
+
+const MISTRAL_REASONING: Partial<Record<MistralModelId, ReasoningEffort>> = {
+  "mistral-medium-3.5": "high",
 };
 
 function assertUnsupportedProvider(provider: never): never {
@@ -27,6 +34,7 @@ function resolveMistralModel(modelId: MistralModelId): ResolvedModel {
     model: mistral(modelId),
     provider: "mistral",
     modelId,
+    reasoning: MISTRAL_REASONING[modelId],
   };
 }
 
