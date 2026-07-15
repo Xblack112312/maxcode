@@ -49,11 +49,12 @@ const createSessionValidator = zValidator(
   "json",
   createSessionSchema,
   (result, c) => {
-    if (!result?.success) {
+    if (result.success === false) {
       Sentry.logger.warn("Session Creation validation failed", {
         path: c.req.path,
         issues: result.error.issues.length,
       });
+
       return c.json({ error: "Invalid request body" }, 400);
     }
   },
