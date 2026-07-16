@@ -1,32 +1,44 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { parse, relative, resolve } from "path";
+import { relative, resolve, normalize } from "path";
 
 const MAX_MATCHES = 50;
 
 export function createGrepTool(cwd: string) {
+  const projectRoot = normalize(resolve(cwd));
+
   return tool({
     description:
       "Search file contents using a regex pattern. Returns matching lines with file paths and line numbers. Skips hidden directories, node_modules, and binary files.",
+
     inputSchema: z.object({
       pattern: z.string().describe("Regex pattern to search for"),
+
       path: z
         .string()
-        .describe("Relative directory to search in (defaults to project root)")
-        .default("."),
+        .default(".")
+        .describe("Relative directory to search"),
+
       include: z
         .string()
-        .describe("Glob pattern to filter files (e.g. '*.ts', '*.tsx")
-        .optional(),
+        .optional()
+        .describe("Glob filter (e.g. '*.ts', '*.tsx')"),
     }),
+
     execute: async ({ pattern, path, include }) => {
-      const resolved = resolve(cwd, path);
-
-      if (!resolved.startsWith(cwd)) {
-        return { error: "Path is outside the project directory" };
-      }
-
       try {
+        const resolved = normalize(resolve(projectRoot, path));
+
+        if (
+          resolved !== projectRoot &&
+          !resolved.startsWith(projectRoot + "/")
+        ) {
+          return {
+            success: false,
+            error: "Path is outside the project directory.",
+          };
+        }
+
         const args = [
           "-r",
           "-n",
@@ -43,51 +55,61 @@ export function createGrepTool(cwd: string) {
         args.push(pattern, resolved);
 
         const proc = Bun.spawn(["grep", ...args], {
+          cwd: projectRoot,
           stdout: "pipe",
           stderr: "pipe",
-          cwd,
         });
 
-        const stdout = await new Response(proc.stdout).text();
-        const stderr = await new Response(proc.stderr).text();
+        const [stdout, stderr] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+        ]);
 
-        await proc.exited;
+        const exitCode = await proc.exited;
 
-        if (proc.exitCode !== 0 && proc.exitCode !== 1) {
-          return { error: `Grep failed: ${stderr.trim()}` };
+        if (exitCode !== 0 && exitCode !== 1) {
+          return {
+            success: false,
+            error: stderr.trim() || "grep failed.",
+          };
         }
 
         if (!stdout.trim()) {
-          return { matches: [], message: "No matches found" };
+          return {
+            success: true,
+            matches: [],
+            count: 0,
+            truncated: false,
+          };
         }
 
         const lines = stdout.trim().split("\n");
-        const matches: { file: string; line: number; content: string }[] = [];
-        let truncated = false;
 
-        for (const line of lines) {
-          if (matches.length >= MAX_MATCHES) {
-            truncated = true;
-            break;
-          }
-
+        const matches = lines.slice(0, MAX_MATCHES).flatMap((line) => {
           const match = line.match(/^(.+?):(\d+):(.*)$/);
-          if (match) {
-            matches.push({
-              file: relative(cwd, match[1]!),
-              line: parseInt(match[2]!, 10),
-              content: match[3]!,
-            });
-          }
-        }
+          if (!match) return [];
+
+          return [{
+            file: relative(projectRoot, match[1]),
+            line: Number(match[2]),
+            content: match[3],
+          }];
+        });
 
         return {
+          success: true,
           matches,
-          ...(truncated ? { truncated: true, totalMatches: lines.length } : {}),
+          count: lines.length,
+          truncated: lines.length > MAX_MATCHES,
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { error: `Failed to execute command: ${message}` };
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to execute grep.",
+        };
       }
     },
   });

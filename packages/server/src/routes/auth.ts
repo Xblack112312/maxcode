@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 
-const app = new Hono().get("/callback", (c) => {
+const app = new Hono();
+
+app.get("/callback", (c) => {
   const code = c.req.query("code");
   const state = c.req.query("state");
   const error = c.req.query("error");
-
   const errorDescription = c.req.query("error_description");
 
   if (error) {
@@ -12,25 +13,38 @@ const app = new Hono().get("/callback", (c) => {
   }
 
   if (!code || !state) {
-    return c.text("Missing authorization code or state", 400);
+    return c.text("Missing authorization code or state.", 400);
   }
 
   try {
     const [encoded] = state.split(".");
-    if (!encoded) throw new Error("Invalid state");
 
-    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString());
-    const port = payload.port;
-
-    if (!port || typeof port !== "number") {
-      throw new Error("Invalid port in state");
+    if (!encoded) {
+      throw new Error("Missing state payload.");
     }
 
-    const redirectUrl = `http://localhost:${port}/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
+    const decoded = Buffer.from(encoded, "base64url").toString("utf8");
+    const payload = JSON.parse(decoded);
 
-    return c.redirect(redirectUrl);
+    const port = payload.port;
+
+    if (
+      typeof port !== "number" ||
+      !Number.isInteger(port) ||
+      port < 1024 ||
+      port > 65535
+    ) {
+      throw new Error("Invalid port.");
+    }
+
+    const url = new URL(`http://127.0.0.1:${port}/callback`);
+
+    url.searchParams.set("code", code);
+    url.searchParams.set("state", state);
+
+    return c.redirect(url.toString());
   } catch {
-    return c.text("Invalid authentication state", 400);
+    return c.text("Invalid authentication state.", 400);
   }
 });
 

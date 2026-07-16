@@ -6,6 +6,8 @@ import { z } from "zod";
 const MAX_FILE_SIZE = 10_000;
 
 export function createReadFileTool(cwd: string) {
+  const projectRoot = resolve(cwd);
+
   return tool({
     description:
       "Read a UTF-8 text file from the current project. Path must be relative.",
@@ -15,8 +17,8 @@ export function createReadFileTool(cwd: string) {
     }),
 
     execute: async ({ path }) => {
-      const resolved = resolve(cwd, path);
-      const rel = relative(cwd, resolved);
+      const resolved = resolve(projectRoot, path);
+      const rel = relative(projectRoot, resolved);
 
       if (
         rel.startsWith("..") ||
@@ -24,24 +26,46 @@ export function createReadFileTool(cwd: string) {
         rel === ""
       ) {
         return {
-          error: "Invalid path",
+          success: false,
+          error: "Invalid path.",
         };
       }
 
       try {
+        const file = Bun.file(resolved);
+
+        const stat = await file.stat();
+
+        if (stat.isDirectory()) {
+          return {
+            success: false,
+            error: "Path is a directory.",
+          };
+        }
+
         const content = await readFile(resolved, "utf8");
 
+        const truncated = content.length > MAX_FILE_SIZE;
+
         return {
-          content:
-            content.length > MAX_FILE_SIZE
-              ? content.slice(0, MAX_FILE_SIZE)
-              : content,
-          truncated: content.length > MAX_FILE_SIZE,
+          success: true,
+          path: rel,
+          content: truncated
+            ? `${content.slice(
+                0,
+                MAX_FILE_SIZE,
+              )}\n\n... (file truncated)`
+            : content,
+          truncated,
           totalLength: content.length,
         };
-      } catch (e) {
+      } catch (error) {
         return {
-          error: e instanceof Error ? e.message : String(e),
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to read file.",
         };
       }
     },

@@ -2,10 +2,10 @@ import type { Mode } from "@maxcode/database/enums";
 import { createReadFileTool } from "./read-file";
 import { createListDirectoryTool } from "./list-directory";
 import { createWriteFileTool } from "./write-file";
-import { createEditFilteTool } from "./edit-file";
 import { createGrepTool } from "./grep";
 import { createGlobTool } from "./glob";
 import { createBashTool } from "./bash";
+import { createEditFileTool } from "./edit-file";
 
 export function createTools(cwd: string, mode: Mode) {
     const readOnlyTools = {
@@ -22,7 +22,7 @@ export function createTools(cwd: string, mode: Mode) {
     return {
         ...readOnlyTools,
         writeFile: createWriteFileTool(cwd),
-        editFile: createEditFilteTool(cwd),
+        editFile: createEditFileTool(cwd),
         bash: createBashTool(cwd),
     }
 }

@@ -7,12 +7,11 @@ import { requireAuth } from "./middleware/require-auth";
 
 const app = new Hono();
 
-
 app.onError((error, c) => {
   if (error instanceof HTTPException) {
     return c.json(
       {
-        error: error?.message || "Request Falied",
+        error: error.message || "Request Failed",
       },
       error.status,
     );
@@ -25,11 +24,14 @@ app.onError((error, c) => {
 app.use("/sessions/*", requireAuth);
 app.use("/chat/*", requireAuth);
 
-const routes = app
-  .route("/sessions", sessions)
-  .route("/", auth)
-  .route("/chat", chat);
+app.route("/sessions", sessions);
+app.route("/", auth);
+app.route("/chat", chat);
 
-export type AppType = typeof routes;
+// Start the server
+Bun.serve({
+  port: Number(process.env.PORT) || 3000,
+  fetch: app.fetch,
+});
 
-export default app;
+console.log(`🚀 Server running on port ${process.env.PORT || 3000}`);

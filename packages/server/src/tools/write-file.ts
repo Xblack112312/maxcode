@@ -1,34 +1,60 @@
-import { resolve, relative, dirname } from "path";
-import { writeFile, mkdir } from "fs/promises";
+import { resolve, relative, dirname, normalize } from "path";
+import { writeFile, mkdir, access } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
+
 export function createWriteFileTool(cwd: string) {
+  const projectRoot = normalize(resolve(cwd));
+
   return tool({
     description:
-      "Create or overwrite a file in the project. Creates parent directories if they don't exist.",
-  inputSchema: z.object({
-      path: z.string().describe("Relative path to the file to write"),
-      content: z.string().describe("the full content to write to the file."),
+      "Create or overwrite a UTF-8 text file inside the project. Parent directories are created automatically.",
+
+    inputSchema: z.object({
+      path: z.string().describe("Relative path to the file"),
+      content: z.string().describe("The complete file contents"),
     }),
+
     execute: async ({ path, content }) => {
-      const resolved = resolve(cwd, path);
-
-      if (!resolved.startsWith(cwd)) {
-        return { error: "Path is outside the project directory" };
-      }
-
       try {
-        await mkdir(dirname(resolved), { recursive: true });
-        await writeFile(resolved, content, "utf-8");
+        const resolved = normalize(resolve(projectRoot, path));
+
+        if (
+          resolved !== projectRoot &&
+          !resolved.startsWith(projectRoot + "/")
+        ) {
+          return {
+            success: false,
+            error: "Path is outside the project directory.",
+          };
+        }
+
+        let existed = true;
+
+        try {
+          await access(resolved);
+        } catch {
+          existed = false;
+        }
+
+        await mkdir(dirname(resolved), {
+          recursive: true,
+        });
+
+        await writeFile(resolved, content, "utf8");
 
         return {
-          success: true as const,
-          path: relative(cwd, resolved),
-          bytesWritten: Buffer.byteLength(content, "utf-8"),
+          success: true,
+          path: relative(projectRoot, resolved),
+          created: !existed,
+          bytesWritten: Buffer.byteLength(content, "utf8"),
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { error: `Failed to write file: ${message}` };
+        return {
+          success: false,
+          error:
+            error instanceof Error ? error.message : "Failed to write file.",
+        };
       }
     },
   });
